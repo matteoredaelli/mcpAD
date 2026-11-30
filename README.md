@@ -42,6 +42,13 @@ disabled unless `MCPAD_ALLOW_WRITE` is enabled (see [Write tools](#write-tools))
 | `find_almost_locked_out` | Enabled users close to the lockout threshold (`badPwdCount`) |
 | `find_credentials_in_description` | Risk: users whose description may contain a plaintext credential |
 | `find_shadow_credentials` | Risk: users/computers with a `msDS-KeyCredentialLink` (Shadow Credentials) |
+| `find_unconstrained_delegation` | Risk: users/computers trusted for unconstrained Kerberos delegation (DCs excluded by default) |
+| `find_constrained_delegation` | Risk: accounts with constrained delegation (`msDS-AllowedToDelegateTo`) |
+| `find_rbcd` | Risk: objects with resource-based constrained delegation configured |
+| `find_computers_without_laps` | Risk: enabled computers with no LAPS expiration time (coverage only, no passwords) |
+| `find_managed_service_accounts` | gMSA / sMSA accounts (`kind` = `gmsa` or `msa`; both by default) |
+| `find_sid_history` | Risk: objects with a populated `sIDHistory` |
+| `password_changed_in_days` | Is a user's password older than `max_age` days? |
 | `find_obsolete_os_computers` | Computers running a commonly-cited end-of-life Windows version |
 | `audit_admin_accounts` | Members of well-known privileged groups (admin-account audit) |
 | `list_fsmo_roles` | Owners of the five FSMO roles (schema, domain-naming, PDC, RID, infrastructure) |
@@ -67,7 +74,7 @@ disabled unless `MCPAD_ALLOW_WRITE` is enabled (see [Write tools](#write-tools))
 | `get_privileged_groups` | Well-known privileged groups with member counts (audit) |
 | `get_by_dn` | Fetch any entry directly by its DN (resolve `manager` / `managedBy`) |
 | `get_dn` | Resolve a sAMAccountName (or DN) to a distinguished name |
-| `search_ldap` | Run a raw, read-only LDAP search with a custom filter (power-user escape hatch) |
+| `search_ldap` | Run a raw, read-only LDAP search with a custom filter (power-user escape hatch); supports `scope`, `sort_by`/`reverse` and `include_deleted` |
 | `group_members` | List group members (direct or `nested`) |
 | `user_groups` | List a user's groups (nested by default) |
 | `is_member` | Is a user a (nested) member of a group? |

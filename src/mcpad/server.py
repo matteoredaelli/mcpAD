@@ -1137,6 +1137,137 @@ def find_shadow_credentials(
 
 
 @tool
+def find_unconstrained_delegation(
+    include_domain_controllers: bool = False,
+    base: str | None = None,
+    limit: int = 100,
+    domain: str | None = None,
+) -> list[dict[str, Any]]:
+    """Risk: users/computers trusted for unconstrained Kerberos delegation.
+
+    Matches the TRUSTED_FOR_DELEGATION flag. Such an account receives (and can
+    reuse) the TGT of every principal that authenticates to it. Domain
+    controllers always have the flag and are excluded unless
+    `include_domain_controllers` is true. Pass `base` (a DN) to scope to an OU.
+    """
+    s = _Session(domain)
+    return _present(
+        msad.find_unconstrained_delegation(
+            s.conn,
+            base or s.base,
+            include_domain_controllers=include_domain_controllers,
+            limit=limit,
+        )
+    )
+
+
+@tool
+def find_constrained_delegation(
+    base: str | None = None,
+    limit: int = 100,
+    domain: str | None = None,
+) -> list[dict[str, Any]]:
+    """Risk: accounts configured for constrained delegation (msDS-AllowedToDelegateTo).
+
+    Returns the services each account may delegate to. The decoded
+    userAccountControl shows whether protocol transition
+    (TRUSTED_TO_AUTH_FOR_DELEGATION) is also enabled. Pass `base` (a DN) to
+    scope to an OU.
+    """
+    s = _Session(domain)
+    return _present(msad.find_constrained_delegation(s.conn, base or s.base, limit=limit))
+
+
+@tool
+def find_rbcd(
+    base: str | None = None,
+    limit: int = 100,
+    domain: str | None = None,
+) -> list[dict[str, Any]]:
+    """Risk: objects with Resource-Based Constrained Delegation configured.
+
+    Matches msDS-AllowedToActOnBehalfOfOtherIdentity (a binary security
+    descriptor naming who may delegate to the object, returned raw). Unexpected
+    RBCD entries are a known privilege-escalation path. Pass `base` (a DN) to
+    scope to an OU.
+    """
+    s = _Session(domain)
+    return _present(msad.find_rbcd(s.conn, base or s.base, limit=limit))
+
+
+@tool
+def find_computers_without_laps(
+    include_domain_controllers: bool = False,
+    base: str | None = None,
+    limit: int = 100,
+    domain: str | None = None,
+) -> list[dict[str, Any]]:
+    """Risk: enabled computers with no LAPS password expiration time.
+
+    A computer managed by LAPS has ms-Mcs-AdmPwdExpirationTime (legacy) or
+    msLAPS-PasswordExpirationTime (Windows LAPS); computers with neither are
+    not covered. Only coverage is checked: passwords are never read. If the
+    LAPS schema is not installed, every enabled computer matches. Pass `base`
+    (a DN) to scope to an OU.
+    """
+    s = _Session(domain)
+    return _present(
+        msad.find_computers_without_laps(
+            s.conn,
+            base or s.base,
+            include_domain_controllers=include_domain_controllers,
+            limit=limit,
+        )
+    )
+
+
+@tool
+def find_managed_service_accounts(
+    kind: str | None = None,
+    base: str | None = None,
+    limit: int = 100,
+    domain: str | None = None,
+) -> list[dict[str, Any]]:
+    """List managed service accounts: `kind` is "gmsa", "msa", or omitted for both.
+
+    msDS-GroupMSAMembership (gMSA) lists who may retrieve the password. The
+    managed password itself is never read. Pass `base` (a DN) to scope to an OU.
+    """
+    s = _Session(domain)
+    return _present(
+        msad.find_managed_service_accounts(s.conn, base or s.base, kind=kind, limit=limit)
+    )
+
+
+@tool
+def find_sid_history(
+    base: str | None = None,
+    limit: int = 100,
+    domain: str | None = None,
+) -> list[dict[str, Any]]:
+    """Risk: objects with a populated sIDHistory.
+
+    Set by domain migrations; leftover values keep the old SIDs' access, and a
+    privileged SID in it is a known persistence/escalation technique. Pass
+    `base` (a DN) to scope to an OU.
+    """
+    s = _Session(domain)
+    return _present(msad.find_sid_history(s.conn, base or s.base, limit=limit))
+
+
+@tool
+def password_changed_in_days(
+    user: str, max_age: int = 90, domain: str | None = None
+) -> bool | None:
+    """Return True if the user's password is older than `max_age` days.
+
+    None if the user (or pwdLastSet) is not found.
+    """
+    s = _Session(domain)
+    return msad.password_changed_in_days(s.conn, s.base, user, max_age=max_age)
+
+
+@tool
 def get_dn(entry: str, base: str | None = None, domain: str | None = None) -> str | None:
     """Resolve a sAMAccountName (or DN) to a distinguished name (DN).
 
@@ -1605,6 +1736,10 @@ def search_ldap(
     base: str | None = None,
     attributes: list[str] | None = None,
     limit: int = 100,
+    scope: str = "subtree",
+    sort_by: str | None = None,
+    reverse: bool = False,
+    include_deleted: bool = False,
     domain: str | None = None,
 ) -> list[dict[str, Any]]:
     """Run a raw LDAP search with a custom filter (read-only, power-user escape hatch).
@@ -1620,13 +1755,30 @@ def search_ldap(
         base: DN to search under (defaults to the domain base).
         attributes: attributes to return (defaults to all attributes).
         limit: max entries to return (default 100; 0 = no limit).
+        scope: "subtree" (default), "level" (direct children only) or "base"
+            (the base object only).
+        sort_by: attribute to sort the returned entries by (applied after
+            `limit`); entries lacking it come last.
+        reverse: reverse the `sort_by` order.
+        include_deleted: also return deleted objects (search under the
+            domain base or `CN=Deleted Objects,<base>`; needs read access).
 
     Returns:
         A list of entries, each a dict of attribute name -> value(s).
     """
     s = _Session(domain)
     return _present(
-        msad.search(s.conn, base or s.base, search_filter, limit=limit, attributes=attributes)
+        msad.search(
+            s.conn,
+            base or s.base,
+            search_filter,
+            limit=limit,
+            attributes=attributes,
+            scope=scope,
+            sort_by=sort_by,
+            reverse=reverse,
+            include_deleted=include_deleted,
+        )
     )
 
 
@@ -1818,6 +1970,10 @@ def security_audit(domain: str | None = None) -> str:
         "5. `disabled_users` and `locked_users` — note disabled and locked accounts.\n"
         "6. `find_inactive_users` (days=90) and `find_stale_computers` (days=90) — "
         "note dormant objects.\n"
+        "7. `find_unconstrained_delegation`, `find_constrained_delegation` and "
+        "`find_rbcd` — review Kerberos delegation.\n"
+        "8. `find_computers_without_laps` and `find_sid_history` — check LAPS "
+        "coverage and leftover sIDHistory.\n"
         "Present a concise report grouped by risk, with counts and the notable "
         "accounts. Do not modify anything."
     )

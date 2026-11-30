@@ -743,8 +743,8 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastmcp", specifier = ">=4.0.9" },
-    { name = "msad", specifier = ">=0.18.0" },
-    { name = "msad", extras = ["kerberos"], marker = "extra == 'kerberos'", specifier = ">=0.18.0" },
+    { name = "msad", specifier = ">=0.19.0" },
+    { name = "msad", extras = ["kerberos"], marker = "extra == 'kerberos'", specifier = ">=0.19.0" },
 ]
 provides-extras = ["kerberos"]
 
@@ -774,7 +774,7 @@ wheels = [
 
 [[package]]
 name = "msad"
-version = "0.18.0"
+version = "0.19.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
@@ -783,9 +783,9 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/15/e2/ad20bc7bf3b83ee57f0c01230e8aa773f5fe6b79f9735b756628088f11c3/msad-0.18.0.tar.gz", hash = "sha256:80e244527683035f1ecdd4e7a638b7d8952e4b23d0244fc66a0494142a560de5", size = 136386, upload-time = "2026-11-19T21:52:04.361Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d9/0e/c611ec67d77447075eace64ebb9130dfa4048807b8c53c729c8c4b605531/msad-0.19.0.tar.gz", hash = "sha256:ab69396da934fffbf11c4bf6d518f2a3797ea68f7e19ac2acf33849b7a231c66", size = 140922, upload-time = "2026-11-30T21:24:09.123Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/13/96/af93fe8a58eb94c4e534002cc74e09a78fe873b94963ad87bad19ea1375e/msad-0.18.0-py3-none-any.whl", hash = "sha256:4a6b0b5071e42755e3b6a63e9b854c262d118b9f4cf87e883e49fc4043da7f30", size = 67823, upload-time = "2026-11-19T21:52:03.241Z" },
+    { url = "https://files.pythonhosted.org/packages/57/e7/f379363d6a6925d9772071bc247ffda59e4a43405d313a2d73af8086fbd4/msad-0.19.0-py3-none-any.whl", hash = "sha256:6933a92c3addebdbf1f827c70ff9937e1a4ba02a99f7bbcad911c76fe75bb611", size = 71702, upload-time = "2026-11-30T21:24:07.921Z" },
 ]
 
 [package.optional-dependencies]
